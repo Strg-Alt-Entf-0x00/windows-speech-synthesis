@@ -7,7 +7,20 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = $PSScriptRoot
-$buildDirectory = Join-Path $projectRoot (Join-Path '.builds' $Configuration.ToLowerInvariant())
+$normalizedProjectRoot = (Get-Item -LiteralPath $projectRoot).FullName.ToLowerInvariant()
+$pathHashAlgorithm = [System.Security.Cryptography.SHA256]::Create()
+try {
+    $pathHashBytes = [System.Text.Encoding]::UTF8.GetBytes($normalizedProjectRoot)
+    $checkoutId = [System.BitConverter]::ToString(
+        $pathHashAlgorithm.ComputeHash($pathHashBytes)
+    ).Replace('-', '').Substring(0, 8).ToLowerInvariant()
+}
+finally {
+    $pathHashAlgorithm.Dispose()
+}
+$buildDirectory = Join-Path $projectRoot (
+    '.builds\{0}-{1}' -f $Configuration.ToLowerInvariant(), $checkoutId
+)
 $installDirectory = Join-Path $projectRoot '.dist\install'
 $logDirectory = Join-Path $projectRoot '.logs'
 if ($Configuration -eq 'Debug') {
@@ -116,7 +129,7 @@ try {
     ) -Stage 'install'
 
     $packageBuildDirectory = Join-Path $projectRoot (
-        '.builds\package-consumer-' + $Configuration.ToLowerInvariant()
+        '.builds\package-consumer-{0}-{1}' -f $Configuration.ToLowerInvariant(), $checkoutId
     )
     $consumerConfigureArguments = @()
     if ($Generator) {
