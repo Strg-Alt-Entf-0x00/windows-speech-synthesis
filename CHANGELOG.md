@@ -1,0 +1,11 @@
+# Changelog
+
+## Unreleased
+
+- Add relocatable CMake package exports and an installed-package consumer test.
+- Validate the returned WAV/PCM format and make COM-allocated strings and
+  Windows error messages exception-safe.
+- Add validation for embedded NUL text and cross-thread API access.
+- Record build profile, time zone, duration, exit status, and package validation
+  in build logs.
+- Publish the complete PolyForm Noncommercial License 1.0.0 text.

@@ -1,0 +1,4 @@
+@PACKAGE_INIT@
+
+include("${CMAKE_CURRENT_LIST_DIR}/windows_speech_synthesis-targets.cmake")
+check_required_components(windows_speech_synthesis)
