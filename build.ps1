@@ -19,12 +19,12 @@ finally {
     $pathHashAlgorithm.Dispose()
 }
 $buildDirectory = Join-Path $projectRoot (
-    '.builds\{0}-{1}' -f $Configuration.ToLowerInvariant(), $checkoutId
+    '.builds\{0}-{1}' -f $Configuration, $checkoutId
 )
 $installDirectory = Join-Path $projectRoot '.dist\install'
 $logDirectory = Join-Path $projectRoot '.logs'
 if ($Configuration -eq 'Debug') {
-    $installDirectory = Join-Path $installDirectory 'debug'
+    $installDirectory = Join-Path $installDirectory 'Debug'
 }
 
 New-Item -ItemType Directory -Force -Path $logDirectory | Out-Null
@@ -129,7 +129,7 @@ try {
     ) -Stage 'install'
 
     $packageBuildDirectory = Join-Path $projectRoot (
-        '.builds\package-consumer-{0}-{1}' -f $Configuration.ToLowerInvariant(), $checkoutId
+        '.builds\package-consumer-{0}-{1}' -f $Configuration, $checkoutId
     )
     $consumerConfigureArguments = @()
     if ($Generator) {
