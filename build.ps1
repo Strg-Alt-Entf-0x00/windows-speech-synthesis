@@ -19,13 +19,10 @@ finally {
     $pathHashAlgorithm.Dispose()
 }
 $buildDirectory = Join-Path $projectRoot (
-    '.builds\{0}-{1}' -f $Configuration, $checkoutId
+    '.builds\{0}\{1}' -f $Configuration, $checkoutId
 )
-$installDirectory = Join-Path $projectRoot '.dist\install'
+$installDirectory = Join-Path (Join-Path $projectRoot '.dist') $Configuration
 $logDirectory = Join-Path $projectRoot '.logs'
-if ($Configuration -eq 'Debug') {
-    $installDirectory = Join-Path $installDirectory 'Debug'
-}
 
 New-Item -ItemType Directory -Force -Path $logDirectory | Out-Null
 $started = [DateTimeOffset]::Now
@@ -57,6 +54,38 @@ function Write-BuildLog {
     Write-Host $Message
 }
 
+function Repair-StaleCMakeCache {
+    param([string[]]$Arguments)
+
+    $buildPath = $null
+    $sourcePath = $PSScriptRoot
+    for ($index = 0; $index -lt ($Arguments.Count - 1); $index++) {
+        if ($Arguments[$index] -ieq '-B') { $buildPath = $Arguments[$index + 1] }
+        elseif ($Arguments[$index] -ieq '-S') { $sourcePath = $Arguments[$index + 1] }
+    }
+    if (-not $buildPath) { return }
+
+    $buildPath = [IO.Path]::GetFullPath($buildPath).TrimEnd([char[]]@('\', '/'))
+    $sourcePath = [IO.Path]::GetFullPath($sourcePath).TrimEnd([char[]]@('\', '/'))
+    $projectPath = [IO.Path]::GetFullPath($PSScriptRoot).TrimEnd([char[]]@('\', '/'))
+    if (-not $buildPath.StartsWith($projectPath + '\', [StringComparison]::OrdinalIgnoreCase)) {
+        throw "Refusing to repair CMake cache outside the project: $buildPath"
+    }
+
+    $cachePath = Join-Path $buildPath 'CMakeCache.txt'
+    if (-not (Test-Path -LiteralPath $cachePath -PathType Leaf)) { return }
+    $cache = Get-Content -LiteralPath $cachePath
+    $sourceEntry = $cache | Where-Object { $_ -match '^CMAKE_HOME_DIRECTORY:INTERNAL=' } | Select-Object -First 1
+    $buildEntry = $cache | Where-Object { $_ -match '^CMAKE_CACHEFILE_DIR:INTERNAL=' } | Select-Object -First 1
+    $cachedSource = if ($sourceEntry) { $sourceEntry -replace '^CMAKE_HOME_DIRECTORY:INTERNAL=', '' } else { '' }
+    $cachedBuild = if ($buildEntry) { $buildEntry -replace '^CMAKE_CACHEFILE_DIR:INTERNAL=', '' } else { '' }
+    if (($cachedSource -and ([IO.Path]::GetFullPath($cachedSource).TrimEnd([char[]]@('\', '/')) -cne $sourcePath)) -or
+        ($cachedBuild -and ([IO.Path]::GetFullPath($cachedBuild).TrimEnd([char[]]@('\', '/')) -cne $buildPath))) {
+        Write-BuildLog -Message "Stale CMake cache detected; recreating generated build directory '$buildPath'."
+        Remove-Item -LiteralPath $buildPath -Recurse -Force
+    }
+}
+
 function Invoke-LoggedCommand {
     param(
         [Parameter(Mandatory)][string]$FilePath,
@@ -64,6 +93,9 @@ function Invoke-LoggedCommand {
         [Parameter(Mandatory)][string]$Stage
     )
 
+    if ([IO.Path]::GetFileNameWithoutExtension($FilePath) -ieq 'cmake' -and $Arguments -contains '-B') {
+        Repair-StaleCMakeCache -Arguments $Arguments
+    }
     Write-BuildLog -Message ($FilePath + ' ' + ($Arguments -join ' ')) -Stage $Stage
     $previousPreference = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
@@ -129,7 +161,7 @@ try {
     ) -Stage 'install'
 
     $packageBuildDirectory = Join-Path $projectRoot (
-        '.builds\package-consumer-{0}-{1}' -f $Configuration, $checkoutId
+        '.builds\package-consumer\{0}\{1}' -f $Configuration, $checkoutId
     )
     $consumerConfigureArguments = @()
     if ($Generator) {
