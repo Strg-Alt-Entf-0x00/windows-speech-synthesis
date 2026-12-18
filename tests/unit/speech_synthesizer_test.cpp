@@ -52,21 +52,47 @@ int main() {
         speech.set_rate(-3);
         speech.set_volume(70);
         if (installedVoices.empty()) {
-            std::cout << "[SKIP] PCM synthesis requires an installed SAPI voice\n";
+            std::cout << "[SKIP] PCM synthesis requires an installed speech voice\n";
         } else {
+            bool testedOneCoreSsmlEscaping = false;
             for (const auto& voice : installedVoices) {
                 speech.set_voice(voice.id);
                 const auto audio = speech.synthesize_pcm16(L"Speech synthesis test.");
-                require(audio.sampleRateHz == 22050,
-                    "Synthesized PCM sample rate mismatch");
+                require(audio.sampleRateHz != 0,
+                    "Synthesized PCM sample rate is zero");
+                if (voice.engine == windows_speech_synthesis::VoiceEngine::Sapi) {
+                    require(audio.sampleRateHz == 22050,
+                        "SAPI PCM sample rate mismatch");
+                }
                 require(!audio.monoSamples.empty(),
                     "Speech synthesis returned no PCM samples");
-                std::cout << "[PASS] Voice " << to_utf8(voice.name);
+                std::cout << "[PASS] "
+                          << (voice.engine == windows_speech_synthesis::VoiceEngine::Sapi
+                                ? "SAPI" : "OneCore")
+                          << " voice " << to_utf8(voice.name);
                 if (!voice.language.empty()) {
                     std::cout << " (" << to_utf8(voice.language) << ')';
                 }
                 std::cout << " generated " << audio.monoSamples.size()
-                          << " PCM samples\n";
+                          << " PCM samples at " << audio.sampleRateHz << " Hz\n";
+                if (voice.engine == windows_speech_synthesis::VoiceEngine::OneCore &&
+                    !testedOneCoreSsmlEscaping) {
+                    speech.set_rate(-10);
+                    speech.set_volume(0);
+                    const auto escapedTextAudio = speech.synthesize_pcm16(
+                        L"OneCore XML & <characters> \"must\" be escaped.");
+                    require(!escapedTextAudio.monoSamples.empty(),
+                        "OneCore synthesis failed at minimum rate and volume");
+                    speech.set_rate(10);
+                    speech.set_volume(100);
+                    const auto maximumSettingsAudio = speech.synthesize_pcm16(
+                        L"OneCore speech at maximum settings.");
+                    require(!maximumSettingsAudio.monoSamples.empty(),
+                        "OneCore synthesis failed at maximum rate and volume");
+                    speech.set_rate(-3);
+                    speech.set_volume(70);
+                    testedOneCoreSsmlEscaping = true;
+                }
             }
             speech.set_voice(L"");
             const auto repeatedAudio = speech.synthesize_pcm16(L"Repeated PCM synthesis test.");

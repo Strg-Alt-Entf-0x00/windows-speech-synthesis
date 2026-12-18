@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Enumerate and synthesize with both SAPI and OneCore voices through the same
+  API.
 - Add explicit x86, x64, and ARM64 build and package targets.
 - Add Windows CI coverage and installed-package consumer verification.
 - Standardize build, install, and package output directories.

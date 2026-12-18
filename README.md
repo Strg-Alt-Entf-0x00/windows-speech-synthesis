@@ -1,22 +1,30 @@
 # windows-speech-synthesis
 
-A C++20 library for local speech synthesis through the Windows Speech API
-(SAPI). It uses speech voices installed in Windows and does not download
-models or send speech text to a network service.
+A C++20 library for local speech synthesis through Windows SAPI and the
+Windows OneCore speech synthesis API. It uses voices installed in Windows and
+does not download models or send speech text to a network service.
 
 ## Capabilities
 
-- Enumerate installed Windows voices and their language tags.
-- Select a voice by its SAPI token identifier or use the system default.
+- Enumerate installed SAPI and OneCore voices, including their engine and
+  language tags.
+- Select an enumerated voice by its identifier or use the SAPI system default.
 - Start asynchronous playback, stop it, pause it, and resume it.
-- Configure SAPI's speaking rate (`-10` to `10`) and volume (`0` to `100`).
-- Synthesize 16-bit, mono PCM audio at 22,050 Hz without playing it.
+- Configure the speaking rate (`-10` to `10`) and volume (`0` to `100`).
+- Synthesize 16-bit, mono PCM audio without playing it. SAPI returns audio at
+  22,050 Hz; OneCore returns audio at the sample rate provided by Windows.
 - Report Windows failures as `SpeechError` values with their `HRESULT`.
 
 The component uses the active Windows default playback device for playback.
 Voice availability and pronunciation depend on the voices installed on the
-system. SAPI does not provide zero-shot voice cloning or generative emotion
-prompting.
+system. SAPI and OneCore are separate Windows voice engines; a voice is
+identified together with its engine, even when both engines expose voices with
+the same display name. The library does not provide voice cloning or
+generative emotion prompting.
+Use voice identifiers returned by `voices()` as opaque values; OneCore
+identifiers include an engine qualifier.
+SAPI uses its native rate scale. OneCore maps the same rate range to SSML
+rates from 50% to 200%.
 
 ## Requirements and build
 
@@ -34,9 +42,11 @@ The script builds the example and tests, stages the install, validates that a
 separate CMake project can find and link the installed package, and writes a
 timestamped UTF-8 build log.
 
-The CMake switches `WINDOWS_SPEECH_BUILD_EXAMPLES` and
-`WINDOWS_SPEECH_BUILD_TESTS` control the example and tests. Tests require
-the standard CMake `BUILD_TESTING` option.
+The CMake switches `WINDOWS_SPEECH_BUILD_EXAMPLES`,
+`WINDOWS_SPEECH_BUILD_TESTS`, and `WINDOWS_SPEECH_BUILD_MANUAL_TESTS` control
+the example and test targets. Automated tests require the standard CMake
+`BUILD_TESTING` option; the manual voice playback test is built separately and
+is not registered with CTest.
 
 The build script accepts `-Configuration Release|Debug` and
 `-Architecture x86|x64|arm64`. Build output is written to
@@ -82,7 +92,8 @@ int main() {
 
 `speak()` starts asynchronous playback. The returned `PcmAudio` contains raw
 mono samples and their sample rate, not a WAV file. `synthesize_pcm16()` is
-synchronous and does not play the result.
+synchronous and does not play the result. `VoiceInfo::engine` identifies
+whether a voice is `VoiceEngine::Sapi` or `VoiceEngine::OneCore`.
 
 ## Threading and COM
 
@@ -90,7 +101,7 @@ Create, use, and destroy each `SpeechSynthesizer` on the same thread. Methods
 check thread affinity and throw `SpeechError` with `RPC_E_WRONG_THREAD` on
 cross-thread calls. The object is non-copyable and non-movable to preserve that
 ownership rule. COM initialization performed by the component is balanced
-before its COM interfaces are released.
+after the component releases its COM and Windows Runtime objects.
 
 ## License
 

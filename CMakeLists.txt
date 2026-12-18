@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.20)
 project(windows-speech-synthesis
     VERSION 0.1.0
     LANGUAGES CXX
-    DESCRIPTION "Windows SAPI speech synthesis library"
+    DESCRIPTION "Windows speech synthesis library"
 )
 
 if(NOT WIN32)
@@ -77,7 +77,7 @@ target_include_directories(windows_speech_synthesis
 target_compile_definitions(windows_speech_synthesis
     PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN
 )
-target_link_libraries(windows_speech_synthesis PUBLIC ole32 sapi)
+target_link_libraries(windows_speech_synthesis PUBLIC ole32 sapi windowsapp)
 set_target_properties(windows_speech_synthesis PROPERTIES
     CXX_EXTENSIONS OFF
     EXPORT_NAME windows_speech_synthesis

@@ -11,10 +11,16 @@
 
 namespace windows_speech_synthesis {
 
+enum class VoiceEngine {
+    Sapi,
+    OneCore
+};
+
 struct VoiceInfo {
     std::wstring id;
     std::wstring name;
     std::wstring language;
+    VoiceEngine engine = VoiceEngine::Sapi;
 
     bool operator==(const VoiceInfo&) const = default;
 };
