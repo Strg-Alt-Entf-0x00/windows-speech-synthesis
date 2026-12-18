@@ -102,11 +102,7 @@ if(WINDOWS_SPEECH_BUILD_EXAMPLES)
 endif()
 
 if(WINDOWS_SPEECH_BUILD_TESTS AND BUILD_TESTING)
-    add_subdirectory(tests/unit)
-endif()
-
-if(WINDOWS_SPEECH_BUILD_MANUAL_TESTS)
-    add_subdirectory(tests/manual)
+    add_subdirectory(tests)
 endif()
 
 install(TARGETS windows_speech_synthesis

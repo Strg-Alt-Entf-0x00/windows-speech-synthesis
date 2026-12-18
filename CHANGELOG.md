@@ -14,6 +14,8 @@
 - Validate the returned WAV/PCM format and make COM-allocated strings and
   Windows error messages exception-safe.
 - Add validation for embedded NUL text and cross-thread API access.
+- Initialize WinRT speech synthesis in a multithreaded apartment to avoid
+  blocking OneCore synthesis on the default single-threaded apartment.
 - Record build profile, time zone, duration, exit status, and package validation
   in build logs.
 - Publish the complete PolyForm Noncommercial License 1.0.0 text.

@@ -39,8 +39,11 @@ std::string to_utf8(const std::wstring& value) {
 
 int main() {
     try {
+        std::cerr << "[INFO] Creating speech synthesizer\n";
         windows_speech_synthesis::SpeechSynthesizer speech;
+        std::cerr << "[INFO] Enumerating installed voices\n";
         const auto installedVoices = speech.voices();
+        std::cerr << "[INFO] Found " << installedVoices.size() << " installed voices\n";
         for (const auto& voice : installedVoices) {
             require(!voice.id.empty(), "Enumerated voice has an empty token identifier");
             require(!voice.name.empty(), "Enumerated voice has an empty display name");
@@ -57,6 +60,10 @@ int main() {
             bool testedOneCoreSsmlEscaping = false;
             for (const auto& voice : installedVoices) {
                 speech.set_voice(voice.id);
+                std::cerr << "[INFO] Synthesizing with "
+                          << (voice.engine == windows_speech_synthesis::VoiceEngine::Sapi
+                                ? "SAPI" : "OneCore")
+                          << " voice " << to_utf8(voice.name) << '\n';
                 const auto audio = speech.synthesize_pcm16(L"Speech synthesis test.");
                 require(audio.sampleRateHz != 0,
                     "Synthesized PCM sample rate is zero");

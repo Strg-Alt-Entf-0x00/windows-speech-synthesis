@@ -81,9 +81,9 @@ void check_hresult(HRESULT result, const char* context) {
 
 struct RuntimeApartment {
     RuntimeApartment() {
-        HRESULT result = RoInitialize(RO_INIT_SINGLETHREADED);
+        HRESULT result = RoInitialize(RO_INIT_MULTITHREADED);
         if (result == RPC_E_CHANGED_MODE) {
-            result = RoInitialize(RO_INIT_MULTITHREADED);
+            result = RoInitialize(RO_INIT_SINGLETHREADED);
         }
         check_hresult(result, "Could not initialize Windows Runtime for speech synthesis");
     }

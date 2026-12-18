@@ -49,9 +49,8 @@ the example and test targets. Automated tests require the standard CMake
 is not registered with CTest.
 
 The build script accepts `-Configuration Release|Debug` and
-`-Architecture x86|x64|arm64`. Build output is written to
-`.builds\<Configuration>-<Architecture>` and packages are written to
-`.dist\<Configuration>-<Architecture>`.
+`-Architecture x86|x64|arm64`. Generated build and package files remain in
+ignored local output directories.
 
 ## CMake integration
 
