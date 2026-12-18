@@ -28,13 +28,20 @@ int main() {
             speech.set_voice(installedVoices.front().id);
             speech.set_voice(L"");
         }
+        speech.set_rate(-3);
+        speech.set_volume(70);
         if (installedVoices.empty()) {
             std::cout << "[SKIP] PCM synthesis requires an installed SAPI voice\n";
         } else {
             const auto audio = speech.synthesize_pcm16(L"Speech synthesis test.");
             require(audio.sampleRateHz == 22050, "Synthesized PCM sample rate mismatch");
             require(!audio.monoSamples.empty(), "Speech synthesis returned no PCM samples");
-            std::cout << "[OK] PCM synthesis passed with " << installedVoices.size()
+            const auto repeatedAudio = speech.synthesize_pcm16(L"Repeated PCM synthesis test.");
+            require(repeatedAudio.sampleRateHz == 22050,
+                "Repeated PCM synthesis sample rate mismatch");
+            require(!repeatedAudio.monoSamples.empty(),
+                "Repeated PCM synthesis returned no samples");
+            std::cout << "[PASS] PCM synthesis passed with " << installedVoices.size()
                       << " installed voice(s)\n";
         }
 
@@ -100,6 +107,6 @@ int main() {
         return 1;
     }
 
-    std::cout << "[OK] Windows speech synthesis API smoke tests passed\n";
+    std::cout << "[PASS] Windows speech synthesis API smoke tests passed\n";
     return 0;
 }

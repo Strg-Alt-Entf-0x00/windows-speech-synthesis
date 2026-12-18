@@ -108,6 +108,9 @@ struct SpeechSynthesizer::Impl {
     ComPtr<ISpVoice> voice;
     std::thread::id ownerThread = std::this_thread::get_id();
     bool uninitializeCom = false;
+    std::wstring voiceId;
+    int rate = 0;
+    unsigned int volume = 100;
 
     Impl() {
         const HRESULT comResult = CoInitializeEx(
@@ -195,6 +198,7 @@ void SpeechSynthesizer::set_voice(std::wstring_view voiceId) {
     impl_->verify_thread();
     if (voiceId.empty()) {
         check_hresult(impl_->voice->SetVoice(nullptr), "Could not select the default Windows voice");
+        impl_->voiceId.clear();
         return;
     }
 
@@ -207,6 +211,7 @@ void SpeechSynthesizer::set_voice(std::wstring_view voiceId) {
         "The selected Windows speech voice is not installed");
     check_hresult(impl_->voice->SetVoice(token.Get()),
         "Could not select the Windows speech voice");
+    impl_->voiceId = id;
 }
 
 void SpeechSynthesizer::set_rate(int rate) {
@@ -215,6 +220,7 @@ void SpeechSynthesizer::set_rate(int rate) {
         throw SpeechError(E_INVALIDARG, "Speech rate must be between -10 and 10");
     }
     check_hresult(impl_->voice->SetRate(rate), "Could not set the Windows speech rate");
+    impl_->rate = rate;
 }
 
 void SpeechSynthesizer::set_volume(unsigned int volume) {
@@ -224,6 +230,7 @@ void SpeechSynthesizer::set_volume(unsigned int volume) {
     }
     check_hresult(impl_->voice->SetVolume(static_cast<USHORT>(volume)),
         "Could not set the Windows speech volume");
+    impl_->volume = volume;
 }
 
 PcmAudio SpeechSynthesizer::synthesize_pcm16(std::wstring_view text) {
@@ -251,14 +258,30 @@ PcmAudio SpeechSynthesizer::synthesize_pcm16(std::wstring_view text) {
     check_hresult(speechStream->SetBaseStream(
         memoryStream.Get(), SPDFID_WaveFormatEx, &format),
         "Could not configure the Windows speech stream");
+    ComPtr<ISpVoice> synthesisVoice;
+    check_hresult(CoCreateInstance(CLSID_SpVoice, nullptr, CLSCTX_ALL,
+        IID_PPV_ARGS(synthesisVoice.GetAddressOf())),
+        "Could not create a Windows speech synthesizer for PCM output");
+    if (!impl_->voiceId.empty()) {
+        ComPtr<ISpObjectToken> token;
+        check_hresult(CoCreateInstance(CLSID_SpObjectToken, nullptr, CLSCTX_ALL,
+            IID_PPV_ARGS(token.GetAddressOf())),
+            "Could not create a Windows speech voice token for PCM output");
+        check_hresult(token->SetId(nullptr, impl_->voiceId.c_str(), FALSE),
+            "The selected Windows speech voice is not installed");
+        check_hresult(synthesisVoice->SetVoice(token.Get()),
+            "Could not select the Windows speech voice for PCM output");
+    }
+    check_hresult(synthesisVoice->SetRate(impl_->rate),
+        "Could not set the Windows speech rate for PCM output");
+    check_hresult(synthesisVoice->SetVolume(static_cast<USHORT>(impl_->volume)),
+        "Could not set the Windows speech volume for PCM output");
     const std::wstring terminatedText(text);
-    check_hresult(impl_->voice->SetOutput(speechStream.Get(), TRUE),
+    check_hresult(synthesisVoice->SetOutput(speechStream.Get(), TRUE),
         "Could not route speech synthesis to an in-memory stream");
 
-    const HRESULT speakResult = impl_->voice->Speak(terminatedText.c_str(), SPF_DEFAULT, nullptr);
-    const HRESULT restoreResult = impl_->voice->SetOutput(nullptr, TRUE);
-    check_hresult(speakResult, "Windows speech synthesis failed");
-    check_hresult(restoreResult, "Could not restore the default Windows speech output");
+    check_hresult(synthesisVoice->Speak(terminatedText.c_str(), SPF_DEFAULT, nullptr),
+        "Windows speech synthesis failed");
 
     STATSTG stats{};
     check_hresult(memoryStream->Stat(&stats, STATFLAG_NONAME),
