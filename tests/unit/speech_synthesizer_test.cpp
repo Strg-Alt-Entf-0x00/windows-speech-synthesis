@@ -1,5 +1,7 @@
 #include "windows_speech_synthesis/speech_synthesizer.hpp"
 
+#include <windows.h>
+
 #include <cstdlib>
 #include <iostream>
 #include <string>
@@ -12,6 +14,25 @@ void require(bool condition, const char* message) {
         std::cerr << "[FAIL] " << message << '\n';
         std::exit(1);
     }
+}
+
+std::string to_utf8(const std::wstring& value) {
+    if (value.empty()) {
+        return {};
+    }
+
+    const int size = WideCharToMultiByte(
+        CP_UTF8, WC_ERR_INVALID_CHARS, value.data(),
+        static_cast<int>(value.size()), nullptr, 0, nullptr, nullptr);
+    if (size <= 0) {
+        return "[unavailable]";
+    }
+
+    std::string result(static_cast<std::size_t>(size), '\0');
+    const int converted = WideCharToMultiByte(
+        CP_UTF8, WC_ERR_INVALID_CHARS, value.data(),
+        static_cast<int>(value.size()), result.data(), size, nullptr, nullptr);
+    return converted == size ? result : "[unavailable]";
 }
 
 } // namespace
@@ -33,9 +54,21 @@ int main() {
         if (installedVoices.empty()) {
             std::cout << "[SKIP] PCM synthesis requires an installed SAPI voice\n";
         } else {
-            const auto audio = speech.synthesize_pcm16(L"Speech synthesis test.");
-            require(audio.sampleRateHz == 22050, "Synthesized PCM sample rate mismatch");
-            require(!audio.monoSamples.empty(), "Speech synthesis returned no PCM samples");
+            for (const auto& voice : installedVoices) {
+                speech.set_voice(voice.id);
+                const auto audio = speech.synthesize_pcm16(L"Speech synthesis test.");
+                require(audio.sampleRateHz == 22050,
+                    "Synthesized PCM sample rate mismatch");
+                require(!audio.monoSamples.empty(),
+                    "Speech synthesis returned no PCM samples");
+                std::cout << "[PASS] Voice " << to_utf8(voice.name);
+                if (!voice.language.empty()) {
+                    std::cout << " (" << to_utf8(voice.language) << ')';
+                }
+                std::cout << " generated " << audio.monoSamples.size()
+                          << " PCM samples\n";
+            }
+            speech.set_voice(L"");
             const auto repeatedAudio = speech.synthesize_pcm16(L"Repeated PCM synthesis test.");
             require(repeatedAudio.sampleRateHz == 22050,
                 "Repeated PCM synthesis sample rate mismatch");

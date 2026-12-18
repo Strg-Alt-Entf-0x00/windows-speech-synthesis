@@ -16,6 +16,7 @@ include(CMakePackageConfigHelpers)
 
 option(WINDOWS_SPEECH_BUILD_EXAMPLES "Build speech synthesis examples" ON)
 option(WINDOWS_SPEECH_BUILD_TESTS "Build speech synthesis tests" ON)
+option(WINDOWS_SPEECH_BUILD_MANUAL_TESTS "Build interactive manual tests" ON)
 
 set(WINDOWS_SPEECH_ARCHITECTURE "" CACHE STRING "Target architecture")
 set_property(CACHE WINDOWS_SPEECH_ARCHITECTURE PROPERTY STRINGS x86 x64 arm64)
@@ -101,12 +102,11 @@ if(WINDOWS_SPEECH_BUILD_EXAMPLES)
 endif()
 
 if(WINDOWS_SPEECH_BUILD_TESTS AND BUILD_TESTING)
-    add_executable(windows_speech_synthesis_tests tests/speech_synthesizer_test.cpp)
-    target_link_libraries(windows_speech_synthesis_tests
-        PRIVATE windows_speech_synthesis::windows_speech_synthesis
-    )
-    windows_speech_enable_warnings(windows_speech_synthesis_tests)
-    add_test(NAME WindowsSpeechSynthesisTests COMMAND windows_speech_synthesis_tests)
+    add_subdirectory(tests/unit)
+endif()
+
+if(WINDOWS_SPEECH_BUILD_MANUAL_TESTS)
+    add_subdirectory(tests/manual)
 endif()
 
 install(TARGETS windows_speech_synthesis

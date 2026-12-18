@@ -1,0 +1,5 @@
+add_executable(windows_speech_voice_test voice_playback_test.cpp)
+target_link_libraries(windows_speech_voice_test
+    PRIVATE windows_speech_synthesis::windows_speech_synthesis
+)
+windows_speech_enable_warnings(windows_speech_voice_test)

@@ -1,0 +1,6 @@
+add_executable(windows_speech_synthesis_tests speech_synthesizer_test.cpp)
+target_link_libraries(windows_speech_synthesis_tests
+    PRIVATE windows_speech_synthesis::windows_speech_synthesis
+)
+windows_speech_enable_warnings(windows_speech_synthesis_tests)
+add_test(NAME WindowsSpeechSynthesisTests COMMAND windows_speech_synthesis_tests)
