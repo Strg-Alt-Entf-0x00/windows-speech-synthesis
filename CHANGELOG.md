@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add explicit x86, x64, and ARM64 build and package targets.
+- Add Windows CI coverage and installed-package consumer verification.
+- Standardize build, install, and package output directories.
 - Add relocatable CMake package exports and an installed-package consumer test.
 - Validate the returned WAV/PCM format and make COM-allocated strings and
   Windows error messages exception-safe.

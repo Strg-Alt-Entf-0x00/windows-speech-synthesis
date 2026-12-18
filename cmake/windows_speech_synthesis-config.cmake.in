@@ -1,4 +1,19 @@
 @PACKAGE_INIT@
 
+set(WINDOWS_SPEECH_SYNTHESIS_ARCHITECTURE "@WINDOWS_SPEECH_ARCHITECTURE@")
+if(CMAKE_VS_PLATFORM_NAME)
+    string(TOLOWER "${CMAKE_VS_PLATFORM_NAME}" _windows_speech_consumer_platform)
+    if(_windows_speech_consumer_platform STREQUAL "win32")
+        set(_windows_speech_consumer_platform "x86")
+    elseif(_windows_speech_consumer_platform STREQUAL "amd64")
+        set(_windows_speech_consumer_platform "x64")
+    endif()
+    if(NOT _windows_speech_consumer_platform STREQUAL WINDOWS_SPEECH_SYNTHESIS_ARCHITECTURE)
+        set(windows_speech_synthesis_FOUND FALSE)
+        set(windows_speech_synthesis_NOT_FOUND_MESSAGE
+            "windows-speech-synthesis ${WINDOWS_SPEECH_SYNTHESIS_ARCHITECTURE} package cannot be used by a ${CMAKE_VS_PLATFORM_NAME} consumer")
+    endif()
+endif()
+
 include("${CMAKE_CURRENT_LIST_DIR}/windows_speech_synthesis-targets.cmake")
 check_required_components(windows_speech_synthesis)

@@ -1,10 +1,5 @@
 # windows-speech-synthesis
 
-[![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)](https://github.com/Strg-Alt-Entf-0x00/windows-speech-synthesis)
-[![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue.svg)](LICENSE)
-[![C++](https://img.shields.io/badge/C++-20-orange.svg)](https://isocpp.org/)
-[![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)](https://www.microsoft.com/windows)
-
 A C++20 library for local speech synthesis through the Windows Speech API
 (SAPI). It uses speech voices installed in Windows and does not download
 models or send speech text to a network service.
@@ -39,9 +34,14 @@ The script builds the example and tests, stages the install, validates that a
 separate CMake project can find and link the installed package, and writes a
 timestamped UTF-8 build log.
 
-The optional CMake switches are `WINDOWS_SPEECH_BUILD_EXAMPLES` and
-`WINDOWS_SPEECH_BUILD_TESTS`. Tests also require the standard CMake
-`BUILD_TESTING` option to be enabled.
+The CMake switches `WINDOWS_SPEECH_BUILD_EXAMPLES` and
+`WINDOWS_SPEECH_BUILD_TESTS` control the example and tests. Tests require
+the standard CMake `BUILD_TESTING` option.
+
+The build script accepts `-Configuration Release|Debug` and
+`-Architecture x86|x64|arm64`. Build output is written to
+`.builds\<Configuration>-<Architecture>` and packages are written to
+`.dist\<Configuration>-<Architecture>`.
 
 ## CMake integration
 
@@ -98,12 +98,3 @@ This project is distributed under the PolyForm Noncommercial License 1.0.0.
 It is source-available with noncommercial permissions and is not an
 OSI-approved open-source license. Commercial use requires separate permission
 from the rights holder; see [LICENSE](./LICENSE).
-
-## Design references
-
-Reviewed on 2026-12-14:
-
-- [Microsoft: `CoInitializeEx` and COM apartment/thread initialization](https://learn.microsoft.com/en-us/windows/win32/api/combaseapi/nf-combaseapi-coinitializeex)
-- [Microsoft: SAPI voice and synchronous/asynchronous speech behavior](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/ms723602(v=vs.85))
-- [CMake: importing and exporting libraries and package targets](https://cmake.org/cmake/help/latest/guide/importing-exporting/index.html)
-- [C++ Core Guidelines](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines) (living guidance; revision shown on the source page)

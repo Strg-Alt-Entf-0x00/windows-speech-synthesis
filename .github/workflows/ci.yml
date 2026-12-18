@@ -1,0 +1,32 @@
+name: CMake CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CMAKE_BUILD_PARALLEL_LEVEL: 2
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            architecture: x86
+          - os: windows-2022
+            architecture: x64
+          - os: windows-2022
+            architecture: arm64
+    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.os }} (${{ matrix.architecture }})
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build, test, install, and package
+        shell: pwsh
+        run: ./build.ps1 -Architecture ${{ matrix.architecture }}

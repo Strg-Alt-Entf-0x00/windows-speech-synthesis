@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.20)
 project(windows-speech-synthesis
     VERSION 0.1.0
     LANGUAGES CXX
-    DESCRIPTION "Native Windows SAPI speech synthesis component"
+    DESCRIPTION "Windows SAPI speech synthesis library"
 )
 
 if(NOT WIN32)
@@ -14,8 +14,51 @@ include(CTest)
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 
-option(WINDOWS_SPEECH_BUILD_EXAMPLES "Build speech synthesis examples" OFF)
-option(WINDOWS_SPEECH_BUILD_TESTS "Build speech synthesis tests" OFF)
+option(WINDOWS_SPEECH_BUILD_EXAMPLES "Build speech synthesis examples" ON)
+option(WINDOWS_SPEECH_BUILD_TESTS "Build speech synthesis tests" ON)
+
+set(WINDOWS_SPEECH_ARCHITECTURE "" CACHE STRING "Target architecture")
+set_property(CACHE WINDOWS_SPEECH_ARCHITECTURE PROPERTY STRINGS x86 x64 arm64)
+
+if(NOT WINDOWS_SPEECH_ARCHITECTURE)
+    if(CMAKE_VS_PLATFORM_NAME)
+        set(_windows_speech_architecture "${CMAKE_VS_PLATFORM_NAME}")
+    else()
+        set(_windows_speech_architecture "${CMAKE_SYSTEM_PROCESSOR}")
+    endif()
+else()
+    set(_windows_speech_architecture "${WINDOWS_SPEECH_ARCHITECTURE}")
+endif()
+
+string(TOLOWER "${_windows_speech_architecture}" _windows_speech_architecture)
+if(_windows_speech_architecture STREQUAL "win32" OR
+   _windows_speech_architecture MATCHES "^(x86|i[3-6]86)$")
+    set(WINDOWS_SPEECH_ARCHITECTURE "x86")
+elseif(_windows_speech_architecture MATCHES "^(x64|amd64|x86_64)$")
+    set(WINDOWS_SPEECH_ARCHITECTURE "x64")
+elseif(_windows_speech_architecture MATCHES "^(arm64|aarch64)$")
+    set(WINDOWS_SPEECH_ARCHITECTURE "arm64")
+elseif(CMAKE_SIZEOF_VOID_P EQUAL 8)
+    set(WINDOWS_SPEECH_ARCHITECTURE "x64")
+elseif(CMAKE_SIZEOF_VOID_P EQUAL 4)
+    set(WINDOWS_SPEECH_ARCHITECTURE "x86")
+else()
+    message(FATAL_ERROR
+        "Unable to determine target architecture. Set WINDOWS_SPEECH_ARCHITECTURE to x86, x64, or arm64.")
+endif()
+
+if(CMAKE_VS_PLATFORM_NAME)
+    string(TOLOWER "${CMAKE_VS_PLATFORM_NAME}" _windows_speech_vs_platform)
+    if(_windows_speech_vs_platform STREQUAL "win32")
+        set(_windows_speech_vs_platform "x86")
+    elseif(_windows_speech_vs_platform STREQUAL "amd64")
+        set(_windows_speech_vs_platform "x64")
+    endif()
+    if(NOT _windows_speech_vs_platform STREQUAL WINDOWS_SPEECH_ARCHITECTURE)
+        message(FATAL_ERROR
+            "WINDOWS_SPEECH_ARCHITECTURE (${WINDOWS_SPEECH_ARCHITECTURE}) does not match the Visual Studio platform (${CMAKE_VS_PLATFORM_NAME}).")
+    endif()
+endif()
 
 add_library(windows_speech_synthesis STATIC
     src/speech_synthesizer.cpp
@@ -102,3 +145,12 @@ install(FILES
     "${CMAKE_CURRENT_BINARY_DIR}/windows_speech_synthesis-config-version.cmake"
     DESTINATION "${package_directory}"
 )
+
+set(CPACK_GENERATOR ZIP)
+set(CPACK_PACKAGE_NAME "windows-speech-synthesis")
+set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+set(CPACK_PACKAGE_FILE_NAME
+    "windows-speech-synthesis-${PROJECT_VERSION}-${WINDOWS_SPEECH_ARCHITECTURE}")
+set(CPACK_INCLUDE_TOPLEVEL_DIRECTORY ON)
+set(CPACK_ARCHIVE_COMPONENT_INSTALL OFF)
+include(CPack)
