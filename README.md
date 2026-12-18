@@ -1,5 +1,10 @@
 # windows-speech-synthesis
 
+[![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)](https://github.com/Strg-Alt-Entf-0x00/windows-speech-synthesis)
+[![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue.svg)](LICENSE)
+[![CI](https://github.com/Strg-Alt-Entf-0x00/windows-speech-synthesis/actions/workflows/ci.yml/badge.svg)](https://github.com/Strg-Alt-Entf-0x00/windows-speech-synthesis/actions/workflows/ci.yml)
+[![C++](https://img.shields.io/badge/C++-20-orange.svg)](https://isocpp.org/)
+
 A C++20 library for local speech synthesis through Windows SAPI and the
 Windows OneCore speech synthesis API. It uses voices installed in Windows and
 does not download models or send speech text to a network service.
