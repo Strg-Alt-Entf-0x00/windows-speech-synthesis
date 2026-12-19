@@ -49,9 +49,10 @@ timestamped UTF-8 build log.
 
 The CMake switches `WINDOWS_SPEECH_BUILD_EXAMPLES`,
 `WINDOWS_SPEECH_BUILD_TESTS`, and `WINDOWS_SPEECH_BUILD_MANUAL_TESTS` control
-the example and test targets. Automated tests require the standard CMake
-`BUILD_TESTING` option; the manual voice playback test is built separately and
-is not registered with CTest.
+the example and test targets. The manual voice playback test is disabled by
+default; opt in when building it with `.\build.ps1 -BuildManualTests`. It is
+not registered with CTest or included in the installed package.
+Automated tests require the standard CMake `BUILD_TESTING` option.
 
 The build script accepts `-Configuration Release|Debug` and
 `-Architecture x86|x64|arm64`. Generated build and package files remain in

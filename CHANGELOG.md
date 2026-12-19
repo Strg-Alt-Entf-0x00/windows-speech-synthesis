@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Make the interactive voice playback test opt-in by default and add an
+  explicit `build.ps1 -BuildManualTests` switch. The manual executable remains
+  outside CTest and installed packages.
 - Enumerate and synthesize with both SAPI and OneCore voices through the same
   API.
 - Add explicit x86, x64, and ARM64 build and package targets.

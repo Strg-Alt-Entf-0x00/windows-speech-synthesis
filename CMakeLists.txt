@@ -16,7 +16,7 @@ include(CMakePackageConfigHelpers)
 
 option(WINDOWS_SPEECH_BUILD_EXAMPLES "Build speech synthesis examples" ON)
 option(WINDOWS_SPEECH_BUILD_TESTS "Build speech synthesis tests" ON)
-option(WINDOWS_SPEECH_BUILD_MANUAL_TESTS "Build interactive manual tests" ON)
+option(WINDOWS_SPEECH_BUILD_MANUAL_TESTS "Build interactive manual tests" OFF)
 
 set(WINDOWS_SPEECH_ARCHITECTURE "" CACHE STRING "Target architecture")
 set_property(CACHE WINDOWS_SPEECH_ARCHITECTURE PROPERTY STRINGS x86 x64 arm64)

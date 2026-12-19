@@ -4,7 +4,8 @@ param(
     [string]$Configuration = 'Release',
     [ValidateSet('x86', 'x64', 'arm64')]
     [string]$Architecture,
-    [string]$Generator
+    [string]$Generator,
+    [switch]$BuildManualTests
 )
 
 $ErrorActionPreference = 'Stop'
@@ -143,7 +144,8 @@ try {
         "-DCMAKE_INSTALL_PREFIX=$installDirectory",
         "-DWINDOWS_SPEECH_ARCHITECTURE=$Architecture",
         '-DWINDOWS_SPEECH_BUILD_EXAMPLES=ON',
-        '-DWINDOWS_SPEECH_BUILD_TESTS=ON'
+        '-DWINDOWS_SPEECH_BUILD_TESTS=ON',
+        "-DWINDOWS_SPEECH_BUILD_MANUAL_TESTS=$(if ($BuildManualTests) { 'ON' } else { 'OFF' })"
     )
     if ($Generator -notlike 'Visual Studio*' -and $Generator -notlike '*Multi-Config*') {
         $configureArguments += "-DCMAKE_BUILD_TYPE=$Configuration"
