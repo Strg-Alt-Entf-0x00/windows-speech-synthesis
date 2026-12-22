@@ -28,8 +28,18 @@ the same display name. The library does not provide voice cloning or
 generative emotion prompting.
 Use voice identifiers returned by `voices()` as opaque values; OneCore
 identifiers include an engine qualifier.
-SAPI uses its native rate scale. OneCore maps the same rate range to SSML
-rates from 50% to 200%.
+SAPI uses its native `-10` to `10` rate scale.
+For OneCore synthesis, the library sets `SpeechSynthesizerOptions.SpeakingRate`
+directly to `2^(rate / 10)`, giving 0.5 for `-10`, 1.0 for `0`, and 2.0 for
+`10`, relative to the selected voice's default. The SAPI and OneCore scales
+cannot be assumed to produce identical duration or words-per-minute because
+Windows documents OneCore's speaking rate as relative to the selected voice and
+SAPI voices can have different defaults.
+Speech text must be non-empty XML 1.0 text. Control characters other than tab,
+line feed, and carriage return, embedded NUL characters, and incomplete or
+invalid UTF-16 surrogate pairs are rejected consistently before either engine
+is called.
+
 
 ## Requirements and build
 

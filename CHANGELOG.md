@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Use the OneCore WinRT `SpeakingRate` option instead of SSML prosody rate
+  markup, mapped from the library's -10 to 10 scale by 2^(rate / 10).
+- Use the OneCore WinRT `AudioVolume` option instead of a redundant SSML
+  prosody volume setting, and avoid applying OneCore volume again in playback.
+- Reject empty, embedded-NUL, XML-1.0-invalid, and malformed UTF-16 speech text
+  consistently across SAPI and OneCore synthesis.
 - Make the interactive voice playback test opt-in by default and add an
   explicit `build.ps1 -BuildManualTests` switch. The manual executable remains
   outside CTest and installed packages.

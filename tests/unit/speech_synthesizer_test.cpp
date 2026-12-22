@@ -158,6 +158,24 @@ int main() {
         }
         require(rejectedNulText, "Speech text containing NUL was not rejected");
 
+        bool rejectedControlText = false;
+        try {
+            static_cast<void>(speech.synthesize_pcm16(L"Control \x0001 character"));
+        } catch (const windows_speech_synthesis::SpeechError& error) {
+            rejectedControlText = error.result() == E_INVALIDARG;
+        }
+        require(rejectedControlText, "Speech text containing XML control characters was not rejected");
+
+        bool rejectedIncompleteSurrogate = false;
+        const std::wstring incompleteSurrogate{L'a', L'\xD800'};
+        try {
+            static_cast<void>(speech.speak(incompleteSurrogate));
+        } catch (const windows_speech_synthesis::SpeechError& error) {
+            rejectedIncompleteSurrogate = error.result() == E_INVALIDARG;
+        }
+        require(rejectedIncompleteSurrogate,
+            "Speech text containing an incomplete UTF-16 surrogate was not rejected");
+
         bool rejectedWrongThread = false;
         std::thread otherThread([&speech, &rejectedWrongThread] {
             try {

@@ -245,21 +245,50 @@ std::wstring xml_escape(std::wstring_view value) {
     return escaped;
 }
 
+void validate_speech_text(std::wstring_view text) {
+    if (text.empty()) {
+        throw SpeechError(E_INVALIDARG, "Speech text must be non-empty");
+    }
+
+    for (size_t index = 0; index < text.size(); ++index) {
+        const wchar_t character = text[index];
+        if (character == L'\t' || character == L'\n' || character == L'\r') {
+            continue;
+        }
+        if (character >= 0x20 && character <= 0xD7FF) {
+            continue;
+        }
+        if (character >= 0xE000 && character <= 0xFFFD) {
+            continue;
+        }
+        if (character >= 0xD800 && character <= 0xDBFF) {
+            if (index + 1 >= text.size()) {
+                throw SpeechError(E_INVALIDARG,
+                    "Speech text contains an incomplete UTF-16 surrogate pair");
+            }
+            const wchar_t lowSurrogate = text[index + 1];
+            if (lowSurrogate < 0xDC00 || lowSurrogate > 0xDFFF) {
+                throw SpeechError(E_INVALIDARG,
+                    "Speech text contains an invalid UTF-16 surrogate pair");
+            }
+            ++index;
+            continue;
+        }
+        throw SpeechError(E_INVALIDARG,
+            "Speech text contains characters that are not valid XML 1.0 data");
+    }
+}
+
 std::wstring make_onecore_ssml(
     std::wstring_view text,
-    const winrt_speech::VoiceInformation& voice,
-    int rate,
-    unsigned int volume) {
-    const int ratePercent = static_cast<int>(std::lround(100.0 * std::pow(2.0, rate / 10.0)));
+    const winrt_speech::VoiceInformation& voice) {
     const std::wstring language = voice.Language().c_str();
     std::wstring ssml =
         L"<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\"";
     if (!language.empty()) {
         ssml += L" xml:lang=\"" + xml_escape(language) + L"\"";
     }
-    ssml += L"><prosody rate=\"" + std::to_wstring(ratePercent) +
-        L"%\" volume=\"" + std::to_wstring(volume) + L"%\">" +
-        xml_escape(text) + L"</prosody></speak>";
+    ssml += L">" + xml_escape(text) + L"</speak>";
     return ssml;
 }
 
@@ -269,7 +298,9 @@ winrt_speech::SpeechSynthesisStream synthesize_onecore_stream(
     std::wstring_view text,
     int rate,
     unsigned int volume) {
-    const std::wstring ssml = make_onecore_ssml(text, voice, rate, volume);
+    const std::wstring ssml = make_onecore_ssml(text, voice);
+    synthesizer.Options().SpeakingRate(std::pow(2.0, static_cast<double>(rate) / 10.0));
+    synthesizer.Options().AudioVolume(static_cast<double>(volume) / 100.0);
     return with_winrt_error("OneCore speech synthesis failed", [&] {
         return synthesizer.SynthesizeSsmlToStreamAsync(ssml).get();
     });
@@ -482,16 +513,17 @@ void SpeechSynthesizer::set_volume(unsigned int volume) {
     }
     check_hresult(impl_->voice->SetVolume(static_cast<USHORT>(volume)),
         "Could not set the Windows speech volume");
-    with_winrt_error("Could not set the OneCore playback volume",
-        [&] { impl_->oneCorePlayer.Volume(static_cast<double>(volume) / 100.0); });
+    with_winrt_error("Could not set the OneCore speech volume",
+        [&] {
+            impl_->oneCoreSynthesizer.Options().AudioVolume(
+                static_cast<double>(volume) / 100.0);
+        });
     impl_->volume = volume;
 }
 
 PcmAudio SpeechSynthesizer::synthesize_pcm16(std::wstring_view text) {
     impl_->verify_thread();
-    if (text.empty() || text.find(L'\0') != std::wstring_view::npos) {
-        throw SpeechError(E_INVALIDARG, "Speech text must be non-empty and contain no NUL characters");
-    }
+    validate_speech_text(text);
     if (impl_->selectedEngine == VoiceEngine::OneCore) {
         const auto stream = synthesize_onecore_stream(
             impl_->oneCoreSynthesizer, impl_->oneCoreVoice, text,
@@ -575,9 +607,7 @@ PcmAudio SpeechSynthesizer::synthesize_pcm16(std::wstring_view text) {
 
 void SpeechSynthesizer::speak(std::wstring_view text) {
     impl_->verify_thread();
-    if (text.empty() || text.find(L'\0') != std::wstring_view::npos) {
-        throw SpeechError(E_INVALIDARG, "Speech text must be non-empty and contain no NUL characters");
-    }
+    validate_speech_text(text);
     if (impl_->selectedEngine == VoiceEngine::OneCore) {
         stop_sapi_output(impl_->voice.Get(),
             "Could not stop SAPI speech before OneCore playback");
@@ -589,7 +619,6 @@ void SpeechSynthesizer::speak(std::wstring_view text) {
                 winrt::Windows::Media::Core::MediaSource::CreateFromStream(
                     impl_->oneCoreStream, impl_->oneCoreStream.ContentType());
             impl_->oneCorePlayer.Source(source);
-            impl_->oneCorePlayer.Volume(static_cast<double>(impl_->volume) / 100.0);
             impl_->oneCorePlayer.Play();
         });
         return;
