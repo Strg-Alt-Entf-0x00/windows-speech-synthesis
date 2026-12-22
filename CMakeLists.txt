@@ -99,6 +99,12 @@ if(WINDOWS_SPEECH_BUILD_EXAMPLES)
         PRIVATE windows_speech_synthesis::windows_speech_synthesis
     )
     windows_speech_enable_warnings(windows_speech_speak_example)
+
+    add_executable(windows_speech_synthesize_waves examples/synthesize_waves.cpp)
+    target_link_libraries(windows_speech_synthesize_waves
+        PRIVATE windows_speech_synthesis::windows_speech_synthesis
+    )
+    windows_speech_enable_warnings(windows_speech_synthesize_waves)
 endif()
 
 if(WINDOWS_SPEECH_BUILD_TESTS AND BUILD_TESTING)

@@ -40,6 +40,22 @@ line feed, and carriage return, embedded NUL characters, and incomplete or
 invalid UTF-16 surrogate pairs are rejected consistently before either engine
 is called.
 
+## Generate listening probes
+
+When examples are enabled, `windows_speech_synthesize_waves` enumerates the
+installed voices and writes one PCM/WAVE file per voice:
+
+```powershell
+.\windows_speech_synthesize_waves.exe .\speech-wav-probes
+```
+
+The executable also writes `voices.csv` with the engine, display name,
+language, sample rate, and sample count for every generated file.
+With no output directory argument, probes are written to
+`.data/speech-probes/latest`. This directory is generated local listening
+data and is intentionally ignored by Git. Pass a named output directory for
+comparisons that should remain separately organized, for example
+`official-rate-0` or `german-sentences`.
 
 ## Requirements and build
 
